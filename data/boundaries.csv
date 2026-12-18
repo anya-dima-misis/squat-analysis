@@ -1,0 +1,16 @@
+video,fps,repeat,method,reference_onset_frame,reference_bottom_frame,reference_return_frame,detected_onset_frame,detected_bottom_frame,detected_return_frame
+P01,30,1,initial,260,305,360,276,303,336
+P01,30,2,initial,380,417,475,396,418,447
+P01,30,3,initial,512,562,610,536,564,592
+P01,30,4,initial,646,685,736,666,689,717
+P01,30,5,initial,785,826,875,800,826,863
+P01,30,1,two_pass,260,305,360,262,303,347
+P01,30,2,two_pass,380,417,475,388,418,458
+P01,30,3,two_pass,512,562,610,529,564,593
+P01,30,4,two_pass,646,685,736,658,689,725
+P01,30,5,two_pass,785,826,875,793,826,866
+Pexels8837221,25,1,two_pass,12,52,96,,,
+Pexels8837221,25,2,two_pass,128,168,224,123,172,228
+Pexels8837221,25,3,two_pass,256,296,352,251,306,362
+Pexels8837221,25,4,two_pass,392,436,484,398,436,484
+Pexels8837221,25,5,two_pass,524,572,628,518,574,634
