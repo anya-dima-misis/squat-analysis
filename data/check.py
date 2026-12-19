@@ -29,12 +29,19 @@ def classification():
     for r in pred:
         persons[r["person"]].append(r)
         movements[r["person"], r["repeat"]].append(r)
-    disagreements = Counter()
+    concordance = [[0, 0, 0] for _ in range(3)]  # Совпали, разошлись по наличию замечания, разошлись только по типу
     for views in movements.values():
         assert sorted(v["camera"] for v in views) == ["1", "2", "3"]
         assert len({v["reference"] for v in views}) == 1
-        if len({v["prediction"] for v in views}) > 1:
-            disagreements[views[0]["reference"]] += 1
+        reference = int(views[0]["reference"])
+        answers = {int(v["prediction"]) for v in views}
+        if len(answers) == 1:
+            column = 0
+        elif 0 in answers:
+            column = 1
+        else:
+            column = 2
+        concordance[reference][column] += 1
     print("Таблица 2. Участник, повторы, макро-F1, ЛЗ (%), ОО (%), верный тип (%)")
     result = []
     for person, items in sorted(persons.items()):
@@ -48,8 +55,17 @@ def classification():
     print("Таблица 3. Строки соответствуют разметке, столбцы — прогнозу")
     for row in matrix(pred):
         print(*row)
-    print("Расхождения по ракурсам", sum(disagreements.values()), "из", len(movements),
-          "в том числе по классам", sorted(disagreements.items()))
+    knees = Counter(r["person"] for r in pred
+                    if r["reference"] == "0" and r["prediction"] == "1")
+    print("Ложные замечания о сведении коленей у участника 1", knees["1"], "из", sum(knees.values()))
+    print("Таблица 4. Разметка, всего, совпали, различалось наличие замечания, различался только тип")
+    for name, row in zip(("Норма", "Сведение коленей", "Малая глубина"), concordance):
+        print(name, sum(row), *row)
+    totals = [sum(col) for col in zip(*concordance)]
+    print("Всего", len(movements), *totals)
+    print("Расхождения по ракурсам", sum(totals[1:]), "из", len(movements))
+    assert len(pred) == 1164 and len(movements) == 388
+    assert totals == [224, 151, 13] and knees["1"] == 73
 
 def event_frames(r, source):
     return [int(r[source + "_" + phase + "_frame"]) for phase in ("onset", "bottom", "return")]
@@ -58,7 +74,8 @@ def timing():
     groups = defaultdict(list)
     for r in rows("boundaries.csv"):
         groups[r["video"], r["method"]].append(r)
-    print("Таблица 6 и проверка на сторонней записи")
+    print("Таблица 7 и проверка на сторонней записи")
+    scores = {}
     for key, events in groups.items():
         errors, overlap = [], []
         for r in events:
@@ -70,8 +87,13 @@ def timing():
             if intersection / union >= 0.5:
                 overlap.append(intersection / union)
                 errors.append([abs(a - b) for a, b in zip(ref, det)])
+        scores[key] = (mean(overlap), mean(a[0] for a in errors))
         print(*key, f"{len(overlap)}/{len(events)}", "IoU", f"{mean(overlap):.3f}",
               "отклонения в кадрах", [round(mean(c), 1) for c in zip(*errors)])
+
+    first, revised = scores["P01", "initial"], scores["P01", "two_pass"]
+    print("Рост среднего IoU на общем фрагменте P01", f"{100 * (revised[0] / first[0] - 1):.1f}%")
+    print("Сокращение среднего отклонения начала спуска", f"{100 * (1 - revised[1] / first[1]):.1f}%")
 
 if __name__ == "__main__":
     classification()
